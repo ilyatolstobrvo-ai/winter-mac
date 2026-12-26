@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Winter Mac</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      /* Темный зимний градиент. Если захочешь свою картинку — раскомментируй строчку ниже */
+      background: radial-gradient(circle at 50% 0%, #1c2838 0%, #0d131c 60%, #070a0f 100%);
+      /* background: url('ССЫЛКА_НА_ТВОЮ_КАРТИНКУ') center/cover no-repeat; */
+    }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+  <canvas id="snow"></canvas>
+  <script>
+    const canvas = document.getElementById('snow');
+    const ctx = canvas.getContext('2d');
+    let w, h, flakes = [];
+    const mouse = { x: -9999, y: -9999, radius: 130 };
+
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    window.addEventListener('mousemove', e => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    });
+    window.addEventListener('mouseleave', () => {
+      mouse.x = -9999;
+      mouse.y = -9999;
+    });
+
+    // Количество снежинок (можешь крутить под себя)
+    const count = 220;
+    for (let i = 0; i < count; i++) {
+      flakes.push({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: Math.random() * 3.5 + 1,
+        vx: (Math.random() - 0.5) * 0.6,
+        vy: Math.random() * 1.2 + 0.5,
+        opacity: Math.random() * 0.6 + 0.3
+      });
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, w, h);
+      for (let f of flakes) {
+        // Физика отталкивания от курсора
+        const dx = f.x - mouse.x;
+        const dy = f.y - mouse.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+
+        if (dist < mouse.radius && dist > 0) {
+          const force = (mouse.radius - dist) / mouse.radius;
+          f.vx += (dx / dist) * force * 1.8;
+          f.vy += (dy / dist) * force * 1.8;
+        }
+
+        // Плавное возвращение к обычному падению
+        f.vx *= 0.96;
+        f.vy = f.vy * 0.96 + (f.r * 0.15 + 0.3) * 0.04;
+
+        f.x += f.vx;
+        f.y += f.vy;
+
+        // Зацикливание по краям экрана
+        if (f.y > h + 10) { f.y = -10; f.x = Math.random() * w; }
+        if (f.x > w + 10) f.x = -10;
+        if (f.x < -10) f.x = w + 10;
+
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(235, 245, 255, ${f.opacity})`;
+        ctx.fill();
+      }
+      requestAnimationFrame(animate);
+    }
+    animate();
+  </script>
+</body>
+</html>
